@@ -755,9 +755,9 @@ public static partial class Enumerables {
     /// </summary>
     /// <typeparam name="T">Type of items in the collection.</typeparam>
     // ReSharper disable once PossibleInterfaceMemberAmbiguity - they both have the same code path, also it's not ambiguous because they're both explicit interface implementations
-    public interface IReadMaybeCollection<T>: ICollection<T>, IReadOnlyCollection<T>;
+    public interface IReadableCollection<T>: ICollection<T>, IReadOnlyCollection<T>;
 
-    private readonly struct ReadMaybeCollection<T>(IEnumerable<T> inner): IReadMaybeCollection<T> {
+    private readonly struct ReadableCollection<T>(IEnumerable<T> inner): IReadableCollection<T> {
 
         private readonly IEnumerable<T> inner = inner as IReadOnlyCollection<T> as IEnumerable<T> ?? inner as ICollection<T> ?? inner.ToList();
 
@@ -810,7 +810,7 @@ public static partial class Enumerables {
         /// <para>Otherwise, if it is lazy, this converts <paramref name="source"/> into a <see cref="List{T}"/>.</para>
         /// </summary>
         [System.Diagnostics.Contracts.Pure]
-        public IReadMaybeCollection<T> AsEager => new ReadMaybeCollection<T>(source);
+        public IReadableCollection<T> AsEager => source as IReadableCollection<T> ?? new ReadableCollection<T>(source);
 
         /// <summary>Returns the input enumerable, or <c>null</c> if it was empty.</summary>
         /// <returns><paramref name="source"/>, or <c>null</c> if it was empty.</returns>

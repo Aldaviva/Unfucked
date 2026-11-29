@@ -25,6 +25,14 @@ public static partial class ConsoleControl {
     private static readonly Lazy<ITaskbarList3> TASKBAR_LIST         = new(GetTaskbarList, LazyThreadSafetyMode.ExecutionAndPublication);
     private static readonly Lazy<IntPtr>        MAIN_WINDOW          = new(GetConsoleWindow, LazyThreadSafetyMode.PublicationOnly);
 
+    private static readonly Lazy<bool> CLEAR_PROGRESS_ON_EXIT = new(() => {
+        AppDomain.CurrentDomain.ProcessExit += (_, _) => {
+            completeProgressBarLingerCancellation?.Cancel(false);
+            TASKBAR_LIST.Value.SetProgressState(MAIN_WINDOW.Value, TaskbarProgressBarStatus.NoProgress);
+        };
+        return false;
+    }, LazyThreadSafetyMode.ExecutionAndPublication);
+
     private static CancellationTokenSource? completeProgressBarLingerCancellation;
 
     /// <summary>
@@ -184,6 +192,7 @@ public static partial class ConsoleControl {
                     .Append((int) Math.Floor(progress * 100))
                     .Append('\a');
             } else {
+                _ = CLEAR_PROGRESS_ON_EXIT.Value;
                 try {
                     completeProgressBarLingerCancellation?.Cancel(false);
                 } catch (ObjectDisposedException) {} catch (AggregateException) {}
@@ -240,7 +249,7 @@ public static partial class ConsoleControl {
         /// <summary>The character that is printed on the right side of the progress bar to represent the incomplete portion. By default, this is ─ (U+2500 Box Drawings Light Horizontal). If non-ASCII characters like this render as ?, try setting <see cref="Console.OutputEncoding"/> to <see cref="Encoding.UTF8"/>.</summary>
         public char IncompleteChar { get; init; } = '\u2500';
 
-        /// <summary><c>true</c> to also render this progress bar in the Windows Terminal tab and Windows taskbar button for this console, or <c>false</c> to not change the taskbar or tab. Has no effect on non-Windows operating systems.</summary>
+        /// <summary><c>true</c> to also render this progress bar in the Windows Terminal tab and Windows taskbar button for this console, or <c>false</c> to not change the taskbar or tab. Has no effect on non-Windows operating systems. Defaults to <c>>true</c>.</summary>
         public bool EnableWindowsProgress { get; init; } = true;
 
     }

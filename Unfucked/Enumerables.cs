@@ -764,7 +764,7 @@ public static partial class Enumerables {
         int IReadOnlyCollection<T>.Count => inner.Count();
         int ICollection<T>.Count => inner.Count();
 
-        bool ICollection<T>.IsReadOnly => (inner as ICollection<T>)?.IsReadOnly ?? false;
+        bool ICollection<T>.IsReadOnly => (inner as ICollection<T>)?.IsReadOnly ?? inner is IReadOnlyCollection<T>;
 
         IEnumerator<T> IEnumerable<T>.GetEnumerator() => inner.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable) inner).GetEnumerator();

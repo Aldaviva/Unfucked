@@ -10,8 +10,8 @@ namespace Unfucked.HTTP.Serialization;
 
 public sealed class HtmlDocumentReader: AbstractMessageBodyReader {
 
-    private static readonly InMemoryCache<string, IBrowsingContext> BROWSERS_BY_USER_AGENT = new(new CacheOptions { ExpireAfterRead = new TimeSpan(15) }, (userAgent, _) =>
-        new ValueTask<IBrowsingContext>(BrowsingContext.New(Configuration.Default.With(new DefaultHttpRequester(userAgent)).WithDefaultLoader())));
+    private static readonly InMemoryCache<string, CachedBrowser> BROWSERS_BY_USER_AGENT = new(new CacheOptions { ExpireAfterRead = TimeSpan.FromSeconds(30) }, (userAgent, _) =>
+        new ValueTask<CachedBrowser>(new CachedBrowser(BrowsingContext.New(Configuration.Default.With(new DefaultHttpRequester(userAgent.EmptyToNull)).WithDefaultLoader()))));
 
     static HtmlDocumentReader() {
         BROWSERS_BY_USER_AGENT.Removal += (_, _, value, _) => value.Dispose();
@@ -22,20 +22,46 @@ public sealed class HtmlDocumentReader: AbstractMessageBodyReader {
 
     /// <inheritdoc />
     public override async Task<T> Read<T>(HttpResponseMessage response, Encoding? responseEncoding, Configurable? clientConfig, CancellationToken cancellationToken) {
-        IBrowsingContext browser = await BROWSERS_BY_USER_AGENT.Get(response.RequestMessage?.Headers.UserAgent.ToString() ?? string.Empty, cancellationToken: cancellationToken).ConfigureAwait(false);
+        CachedBrowser browser = await BROWSERS_BY_USER_AGENT.Get(response.RequestMessage?.Headers.UserAgent.ToString() ?? string.Empty, cancellationToken: cancellationToken).ConfigureAwait(false);
+        browser.Borrow();
 
-        Stream bodyStream = await GetBodyStream(response, cancellationToken);
+        try {
+            Stream bodyStream = await GetBodyStream(response, cancellationToken);
 
-        return (T) await browser.OpenAsync(virtualResponse => {
-            if (response.RequestMessage?.RequestUri is {} uri) {
-                virtualResponse.Address(uri);
+            return (T) await browser.Browser.OpenAsync(virtualResponse => {
+                if (response.RequestMessage?.RequestUri is {} uri) {
+                    virtualResponse.Address(uri);
+                }
+
+                virtualResponse
+                    .Status(response.StatusCode)
+                    .Headers(response.Headers.Concat(response.Content.Headers).ToDictionary(pair => pair.Key, pair => pair.Value.Join(", ")))
+                    .Content(bodyStream, true);
+            }, cancellationToken).ConfigureAwait(false);
+        } finally {
+            browser.Release();
+        }
+    }
+
+    private sealed record CachedBrowser(IBrowsingContext Browser): IDisposable {
+
+        private int disposed;
+        private int referenceCount;
+
+        public void Borrow() => Interlocked.Increment(ref referenceCount);
+
+        public void Release() {
+            if (Interlocked.Decrement(ref referenceCount) == 0 && disposed == 1) { // long response finished after eviction from cache
+                Browser.Dispose();
             }
+        }
 
-            virtualResponse
-                .Status(response.StatusCode)
-                .Headers(response.Headers.Concat(response.Content.Headers).ToDictionary(pair => pair.Key, pair => pair.Value.Join(", ")))
-                .Content(bodyStream, true);
-        }, cancellationToken).ConfigureAwait(false);
+        public void Dispose() {
+            if (Interlocked.CompareExchange(ref disposed, 1, 0) == 0 && referenceCount == 0) { // cache timed out
+                Browser.Dispose();
+            }
+        }
+
     }
 
 }

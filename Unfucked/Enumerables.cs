@@ -31,17 +31,16 @@ public static partial class Enumerables {
 
     /// <summary>Remove <c>null</c> values.</summary>
     /// <param name="source">Array that may contain <c>null</c> values</param>
-    /// <returns>Copy of input array with <c>null</c> values removed.</returns>
+    /// <returns>Enumerable of input array values with <c>null</c> values removed.</returns>
     /// <exception cref="ArgumentNullException"></exception>
     [System.Diagnostics.Contracts.Pure]
-    public static T[] Compact<T>(this T?[] source) where T: class => source.Where(static item => item != null).ToArray()!;
+    public static IEnumerable<T> Compact<T>(this T?[] source) where T: class => source.Where(static item => item != null)!;
 
-    // <inheritdoc cref="Compact{T}(T?[])" />
     /// <summary>Remove <c>null</c> values.</summary>
     /// <param name="source">Array that may contain <c>null</c> values</param>
-    /// <returns>Copy of input array with <c>null</c> values removed.</returns>
+    /// <returns>Enumerable of input array values with <c>null</c> values removed.</returns>
     [System.Diagnostics.Contracts.Pure]
-    public static T[] Compact<T>(this T?[] source) where T: struct => source.Where(static item => item != null).Cast<T>().ToArray();
+    public static IEnumerable<T> Compact<T>(this T?[] source) where T: struct => source.Where(static item => item != null).Cast<T>();
 
     /// <summary>
     /// Remove <c>null</c> values from a dictionary.
@@ -54,7 +53,6 @@ public static partial class Enumerables {
     public static IDictionary<TKey, TValue> Compact<TKey, TValue>(this IDictionary<TKey, TValue?> source) where TKey: notnull where TValue: class =>
         source.Where(static entry => entry.Value != null).ToDictionary(static entry => entry.Key, static entry => entry.Value!);
 
-    // <inheritdoc cref="Compact{TKey,TValue}(IDictionary{TKey, TValue?})" />
     /// <summary>
     /// Remove <c>null</c> values from a dictionary.
     /// </summary>

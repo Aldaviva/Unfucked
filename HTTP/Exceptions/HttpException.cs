@@ -14,7 +14,7 @@ public abstract class HttpException(HttpStatusCode? status, string message, Exce
 #endif
 ) {
 
-#pragma warning restore CS9113 // Parameter is unread.
+    #pragma warning restore CS9113 // Parameter is unread.
 
     protected readonly HttpExceptionParams HttpExceptionParams = exceptionParams;
 
@@ -60,7 +60,12 @@ public sealed record HttpExceptionParams(
 
         ReadOnlyMemory<byte>? responseBody = null;
         try {
-            await response.Content.LoadIntoBufferAsync().ConfigureAwait(false);
+            await response.Content.LoadIntoBufferAsync(
+#if NET9_0_OR_GREATER
+                cancellationToken
+#endif
+            ).ConfigureAwait(false);
+
             Task<byte[]> readAsByteArrayAsync =
 #if NET5_0_OR_GREATER
                 response.Content.ReadAsByteArrayAsync(cancellationToken);
@@ -68,7 +73,7 @@ public sealed record HttpExceptionParams(
                 response.Content.ReadAsByteArrayAsync();
 #endif
             responseBody = (await readAsByteArrayAsync.ConfigureAwait(false)).AsMemory();
-        } catch (InvalidOperationException) {} catch (InvalidDataException) {
+        } catch (Exception e) when (e is not OutOfMemoryException) {
             // leave responseBody null
         }
 

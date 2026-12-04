@@ -10,8 +10,9 @@ namespace Unfucked.HTTP.Serialization;
 
 public sealed class HtmlDocumentReader: AbstractMessageBodyReader {
 
-    private static readonly InMemoryCache<string, CachedBrowser> BROWSERS_BY_USER_AGENT = new(new CacheOptions { ExpireAfterRead = TimeSpan.FromSeconds(30) }, (userAgent, _) =>
-        new ValueTask<CachedBrowser>(new CachedBrowser(BrowsingContext.New(Configuration.Default.With(new DefaultHttpRequester(userAgent.EmptyToNull)).WithDefaultLoader()))));
+    private static readonly InMemoryCache<string, CachedReference<IBrowsingContext>> BROWSERS_BY_USER_AGENT = new(new CacheOptions { ExpireAfterRead = TimeSpan.FromSeconds(30) }, (userAgent, _) =>
+        new ValueTask<CachedReference<IBrowsingContext>>(
+            new CachedReference<IBrowsingContext>(BrowsingContext.New(Configuration.Default.With(new DefaultHttpRequester(userAgent.EmptyToNull)).WithDefaultLoader()))));
 
     static HtmlDocumentReader() {
         BROWSERS_BY_USER_AGENT.Removal += (_, _, value, _) => value.Dispose();
@@ -22,13 +23,14 @@ public sealed class HtmlDocumentReader: AbstractMessageBodyReader {
 
     /// <inheritdoc />
     public override async Task<T> Read<T>(HttpResponseMessage response, Encoding? responseEncoding, Configurable? clientConfig, CancellationToken cancellationToken) {
-        CachedBrowser browser = await BROWSERS_BY_USER_AGENT.Get(response.RequestMessage?.Headers.UserAgent.ToString() ?? string.Empty, cancellationToken: cancellationToken).ConfigureAwait(false);
+        CachedReference<IBrowsingContext> browser = await BROWSERS_BY_USER_AGENT.Get(response.RequestMessage?.Headers.UserAgent.ToString() ?? string.Empty, cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
         browser.Borrow();
 
         try {
             Stream bodyStream = await GetBodyStream(response, cancellationToken);
 
-            return (T) await browser.Browser.OpenAsync(virtualResponse => {
+            return (T) await browser.Reference.OpenAsync(virtualResponse => {
                 if (response.RequestMessage?.RequestUri is {} uri) {
                     virtualResponse.Address(uri);
                 }
@@ -43,7 +45,7 @@ public sealed class HtmlDocumentReader: AbstractMessageBodyReader {
         }
     }
 
-    private sealed record CachedBrowser(IBrowsingContext Browser): IDisposable {
+    private sealed record CachedReference<T>(T Reference): IDisposable where T: IDisposable {
 
         private int disposed;
         private int referenceCount;
@@ -52,13 +54,13 @@ public sealed class HtmlDocumentReader: AbstractMessageBodyReader {
 
         public void Release() {
             if (Interlocked.Decrement(ref referenceCount) == 0 && disposed == 1) { // long response finished after eviction from cache
-                Browser.Dispose();
+                Reference.Dispose();
             }
         }
 
         public void Dispose() {
             if (Interlocked.CompareExchange(ref disposed, 1, 0) == 0 && referenceCount == 0) { // cache timed out
-                Browser.Dispose();
+                Reference.Dispose();
             }
         }
 

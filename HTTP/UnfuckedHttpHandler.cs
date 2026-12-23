@@ -126,7 +126,7 @@ public class UnfuckedHttpHandler: DelegatingHandler, IUnfuckedHttpHandler {
         using CancellationTokenSource? timeoutCts = timeout != Timeout.InfiniteTimeSpan ? CancellationTokenSource.CreateLinkedTokenSource(cancellationToken) : null;
         cancellationToken = timeoutCts?.Token ?? cancellationToken;
         timeoutCts?.CancelAfter(timeout);
-#pragma warning disable CS0618
+        #pragma warning disable CS0618
 #if NET5_0_OR_GREATER
         await using
 #else
@@ -136,7 +136,7 @@ public class UnfuckedHttpHandler: DelegatingHandler, IUnfuckedHttpHandler {
                 (HttpRequestMessage req, TimeSpan timeout) = ((HttpRequestMessage req, TimeSpan timeout)) parameters!;
                 req.Properties[RequestTimedOutProperty]    = timeout;
             }, (request, timeout));
-#pragma warning restore CS0618
+        #pragma warning restore CS0618
 
         HttpRequestMessage currentRequest = request;
         try {
@@ -226,9 +226,16 @@ public class UnfuckedHttpHandler: DelegatingHandler, IUnfuckedHttpHandler {
         return this;
     }
 
-    public IUnfuckedHttpHandler Register(Registrable registrable) => With(ClientConfig.Register(registrable));
+    /// <inheritdoc />
+    public IUnfuckedHttpHandler Register(MessageBodyReader messageBodyReader) => With(ClientConfig.Register(messageBodyReader));
 
-    public IUnfuckedHttpHandler Register<Option>(Registrable<Option> registrable, Option registrationOption) => With(ClientConfig.Register(registrable, registrationOption));
+    /// <inheritdoc />
+    public IUnfuckedHttpHandler Register(ClientRequestFilter clientRequestFilter, int position = Config.ClientConfig.LastFilterPosition) =>
+        With(ClientConfig.Register(clientRequestFilter, position));
+
+    /// <inheritdoc />
+    public IUnfuckedHttpHandler Register(ClientResponseFilter clientResponseFilter, int position = Config.ClientConfig.LastFilterPosition) =>
+        With(ClientConfig.Register(clientResponseFilter, position));
 
     public IUnfuckedHttpHandler Property<T>(PropertyKey<T> key, T? value) where T: notnull => With(ClientConfig.Property(key, value));
 

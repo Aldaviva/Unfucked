@@ -26,14 +26,14 @@ public sealed class ClientConfig: IClientConfig {
     [Pure]
     public IEnumerable<MessageBodyReader> MessageBodyReaders => Readers.AsEnumerable();
 
-#pragma warning disable IDE0301 // Simplify collection initialization - breaks in .NET 6
+    #pragma warning disable IDE0301 // Simplify collection initialization - breaks in .NET 6
     internal ClientConfig() {
         ReqFilters = ImmutableList<ClientRequestFilter>.Empty;
         ResFilters = ImmutableList<ClientResponseFilter>.Empty;
         Readers    = ImmutableHashSet<MessageBodyReader>.Empty;
         Properties = ImmutableDictionary<PropertyKey, object>.Empty;
     }
-#pragma warning restore IDE0301 // Simplify collection initialization
+    #pragma warning restore IDE0301 // Simplify collection initialization
 
     private ClientConfig(ClientConfig other) {
         ReqFilters = other.ReqFilters;
@@ -48,20 +48,18 @@ public sealed class ClientConfig: IClientConfig {
 
     /// <inheritdoc />
     [Pure]
-    public IClientConfig Register(Registrable registrable) => registrable switch {
-        MessageBodyReader m    => new ClientConfig(this) { Readers = Readers.Add(m) },
-        ClientRequestFilter r  => Register(r, LastFilterPosition),
-        ClientResponseFilter r => Register(r, LastFilterPosition),
-        _                      => throw new ArgumentException($"This {nameof(ClientConfig)} class does not have a way to register a {registrable.GetType()}", nameof(registrable))
-    };
+    public IClientConfig Register(MessageBodyReader messageBodyReader) =>
+        new ClientConfig(this) { Readers = Readers.Add(messageBodyReader) };
 
     /// <inheritdoc />
     [Pure]
-    public IClientConfig Register<Option>(Registrable<Option> registrable, Option registrationOption) => registrable switch {
-        ClientRequestFilter r when registrationOption is int o => new ClientConfig(this) { ReqFilters = Register(ReqFilters, r, o) },
-        ClientResponseFilter r when registrationOption is int o => new ClientConfig(this) { ResFilters = Register(ResFilters, r, o) },
-        _ => throw new ArgumentException($"This {nameof(ClientConfig)} class does not have a way to register a {registrable.GetType()}", nameof(registrable))
-    };
+    public IClientConfig Register(ClientRequestFilter clientRequestFilter, int position = LastFilterPosition) =>
+        new ClientConfig(this) { ReqFilters = Register(ReqFilters, clientRequestFilter, position) };
+
+    /// <inheritdoc />
+    [Pure]
+    public IClientConfig Register(ClientResponseFilter clientResponseFilter, int position = LastFilterPosition) =>
+        new ClientConfig(this) { ResFilters = Register(ResFilters, clientResponseFilter, position) };
 
     private static ImmutableList<T> Register<T>(ImmutableList<T> list, T? newItem, int position) {
         int  oldCount  = list.Count;

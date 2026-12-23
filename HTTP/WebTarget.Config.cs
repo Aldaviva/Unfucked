@@ -21,21 +21,30 @@ public partial class WebTarget {
 
     /// <inheritdoc />
     [Pure]
-    public WebTarget Register(Registrable registrable) =>
-        clientConfig is not null ? new WebTarget(client, urlBuilder, clientHandler, clientConfig.Register(registrable)) : throw ConfigUnavailable;
+    public WebTarget Register(MessageBodyReader messageBodyReader) =>
+        clientConfig is not null ? new WebTarget(client, urlBuilder, clientHandler, clientConfig.Register(messageBodyReader)) : throw ConfigUnavailable;
 
     /// <inheritdoc />
     [Pure]
-    public WebTarget Register<Option>(Registrable<Option> registrable, Option registrationOption) =>
-        clientConfig is not null ? new WebTarget(client, urlBuilder, clientHandler, clientConfig.Register(registrable, registrationOption)) : throw ConfigUnavailable;
+    public WebTarget Register(ClientRequestFilter clientRequestFilter, int position = ClientConfig.LastFilterPosition) =>
+        clientConfig is not null ? new WebTarget(client, urlBuilder, clientHandler, clientConfig.Register(clientRequestFilter, position)) : throw ConfigUnavailable;
 
     /// <inheritdoc />
     [Pure]
-    IWebTarget Configurable<IWebTarget>.Register(Registrable registrable) => Register(registrable);
+    public WebTarget Register(ClientResponseFilter clientResponseFilter, int position = ClientConfig.LastFilterPosition) =>
+        clientConfig is not null ? new WebTarget(client, urlBuilder, clientHandler, clientConfig.Register(clientResponseFilter, position)) : throw ConfigUnavailable;
 
     /// <inheritdoc />
     [Pure]
-    IWebTarget Configurable<IWebTarget>.Register<Option>(Registrable<Option> registrable, Option registrationOption) => Register(registrable, registrationOption);
+    IWebTarget Configurable<IWebTarget>.Register(MessageBodyReader messageBodyReader) => Register(messageBodyReader);
+
+    /// <inheritdoc />
+    [Pure]
+    IWebTarget Configurable<IWebTarget>.Register(ClientRequestFilter clientRequestFilter, int position) => Register(clientRequestFilter, position);
+
+    /// <inheritdoc />
+    [Pure]
+    IWebTarget Configurable<IWebTarget>.Register(ClientResponseFilter clientResponseFilter, int position) => Register(clientResponseFilter, position);
 
     /// <inheritdoc />
     [Pure]

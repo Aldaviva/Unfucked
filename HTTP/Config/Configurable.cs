@@ -49,27 +49,28 @@ public interface Configurable {
 
 public interface Configurable<out TContainer>: Configurable {
 
-    /// <summary>
-    /// <para>Add a registration for an object such as a message body reader or request/response filter.</para>
-    /// <para>When adding parameterized registrations without providing a parameter by calling this method, a default value will be used for the parameter. For example, when inserting a <see cref="ClientRequestFilter"/> without passing its chain position through <see cref="Register{Option}"/>, the position parameter will default to the last position in the filter chain.</para>
-    /// </summary>
-    /// <param name="registrable">The object to register, such as a <see cref="MessageBodyReader"/>, <see cref="ClientRequestFilter"/>, or <see cref="ClientResponseFilter"/></param>
+    /// <summary>Add a registration for a message body reader.</summary>
+    /// <param name="messageBodyReader">The message body reader to register.</param>
     /// <returns>The <typeparamref name="TContainer"/> for subsequent calls. Some implementations may return new immutable values, so you should use this return value instead of the original callee.</returns>
-    /// <exception cref="ArgumentException"><paramref name="registrable"/> is not a recognized type that this <typeparamref name="TContainer"/> is able to register</exception>
     /// <exception cref="InvalidOperationException">the HTTP client does not have a usable configuration because of how it was constructed</exception>
     [Pure]
-    TContainer Register(Registrable registrable);
+    TContainer Register(MessageBodyReader messageBodyReader);
 
-    /// <summary>
-    /// Add a parameterized registration for an object such as a message body reader or request/response filter.
-    /// </summary>
-    /// <param name="registrable">The object to register, such as a <see cref="MessageBodyReader"/>, <see cref="ClientRequestFilter"/>, or <see cref="ClientResponseFilter"/></param>
-    /// <param name="registrationOption">Value for a parameterized registration, such as the position in the filter chain where a <see cref="ClientRequestFilter"/> should be inserted</param>
+    /// <summary>Add a registration for a client request filter.</summary>
+    /// <param name="clientRequestFilter">The client request filter to register.</param>
+    /// <param name="position">The order the filter should be executed in relative to other filters. <see cref="ClientConfig.FirstFilterPosition"/> will execute first and <see cref="ClientConfig.LastFilterPosition"/> will execute last.</param>
     /// <returns>The <typeparamref name="TContainer"/> for subsequent calls. Some implementations may return new immutable values, so you should use this return value instead of the original callee.</returns>
-    /// <exception cref="ArgumentException"><paramref name="registrable"/> is not a recognized type that this <typeparamref name="TContainer"/> is able to register</exception>
     /// <exception cref="InvalidOperationException">the HTTP client does not have a usable configuration because of how it was constructed</exception>
     [Pure]
-    TContainer Register<Option>(Registrable<Option> registrable, Option registrationOption);
+    TContainer Register(ClientRequestFilter clientRequestFilter, int position = ClientConfig.LastFilterPosition);
+
+    /// <summary>Add a registration for a client response filter.</summary>
+    /// <param name="clientResponseFilter">The client response filter to register.</param>
+    /// <param name="position">The order the filter should be executed in relative to other filters. <see cref="ClientConfig.FirstFilterPosition"/> will execute first and <see cref="ClientConfig.LastFilterPosition"/> will execute last.</param>
+    /// <returns>The <typeparamref name="TContainer"/> for subsequent calls. Some implementations may return new immutable values, so you should use this return value instead of the original callee.</returns>
+    /// <exception cref="InvalidOperationException">the HTTP client does not have a usable configuration because of how it was constructed</exception>
+    [Pure]
+    TContainer Register(ClientResponseFilter clientResponseFilter, int position = ClientConfig.LastFilterPosition);
 
     /// <summary>
     /// Set a property value used to configure HTTP requests and responses.

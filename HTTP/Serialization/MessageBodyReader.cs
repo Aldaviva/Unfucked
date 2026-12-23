@@ -6,7 +6,7 @@ using Unfucked.HTTP.Config;
 namespace Unfucked.HTTP.Serialization;
 
 /// <summary>Deserialize an HTTP response body to a given type.</summary>
-public interface MessageBodyReader: Registrable {
+public interface MessageBodyReader {
 
     /// <summary>Determine if this <see cref="MessageBodyReader"/> instance can handle the given type.</summary>
     /// <typeparam name="T">Type to deserialize the body to.</typeparam>

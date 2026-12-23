@@ -33,7 +33,7 @@ Unfucked.GitHub.GitHubClient gitHub = new(new ProductHeaderValue("MyProgram", "0
 ## Usage
 - Get and set Actions permissions policy for a repository
     ```cs
-    ActionsPermissions permissions = await gitHub.Actions.Permissions.get(owner, repo);
+    ActionsPermissions permissions = await gitHub.Actions.Permissions.Get(owner, repo);
     ```
     ```cs
     await gitHub.Actions.Permissions.Set(owner, repo, 
